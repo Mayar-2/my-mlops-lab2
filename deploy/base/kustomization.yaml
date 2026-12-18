@@ -11,7 +11,7 @@ resources:
   - hpa.yaml
   - gateway.yaml
   - servicemonitor.yaml
-
+  - prometheusrule.yaml
 images:
   - name: churn-api
     newName: ghcr.io/mayar-2/my-mlops-lab2
