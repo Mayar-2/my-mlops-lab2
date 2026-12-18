@@ -22,13 +22,13 @@ COPY --from=builder /opt/venv /opt/venv
 
 ENV PATH="/opt/venv/bin:$PATH"
 
-# نسخ الكود مع إعطاء الصلاحيات مباشرة للمستخدم appuser
+RUN useradd --create-home --uid 10001 appuser  
 COPY --chown=appuser:appuser src/ ./src/
 COPY --chown=appuser:appuser artifacts/model.joblib artifacts/metadata.json artifacts/champion.json ./models/
 ARG GIT_SHA=local
 RUN python -c "import json, pathlib; p = pathlib.Path('models/metadata.json'); m = json.loads(p.read_text()); m['model_version'] = '${GIT_SHA}'[:7]; p.write_text(json.dumps(m, indent=2))"
 # إنشاء المستخدم الآمن
-RUN useradd --create-home --uid 10001 appuser
+
 
 USER appuser
 
