@@ -1,0 +1,76 @@
+
+name: gitops-bump
+
+on:
+  workflow_run:
+    workflows: ["ci"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+  packages: read
+
+concurrency:
+  group: gitops-bump-main
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    if: >
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event != 'pull_request'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+
+      - name: Get image tag
+        env:
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          echo "TAG=${HEAD_SHA:0:7}" >> "$GITHUB_ENV"
+
+      - name: Verify published image
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io \
+            -u "${{ github.actor }}" --password-stdin
+          docker manifest inspect \
+            ghcr.io/mayar-2/my-mlops-lab2:$TAG > /dev/null
+
+      - name: Update Kustomize image tag
+        run: |
+          sed -i -E "s/^([[:space:]]*newTag:).*/\1 \"$TAG\"/" \
+            deploy/base/kustomization.yaml
+          git diff -- deploy/base/kustomization.yaml
+
+      - name: Create GitOps pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if git diff --quiet; then
+            echo "Image tag is already up to date."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          BRANCH="gitops/bump-${TAG}"
+
+          git switch -c "$BRANCH"
+          git add deploy/base/kustomization.yaml
+          git commit -m "GitOps: deploy image ${TAG}"
+          git push origin "$BRANCH"
+
+          gh pr create \
+            --base main \
+            --head "$BRANCH" \
+            --title "GitOps: deploy image ${TAG}" \
+            --body "Update Kubernetes image tag after successful CI."
