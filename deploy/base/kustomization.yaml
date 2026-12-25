@@ -15,4 +15,4 @@ resources:
 images:
   - name: churn-api
     newName: ghcr.io/mayar-2/my-mlops-lab2
-    newTag: "48af3a9"
+    newTag: "644dff4"
