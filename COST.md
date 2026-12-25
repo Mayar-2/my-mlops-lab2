@@ -109,3 +109,59 @@ throughput by 86.3%, but increased median TTFT from
 0.05 to 0.16 seconds. This demonstrates the trade-off
 between throughput and latency.
 
+
+## Lab 6 - LLM Serving and Cost Benchmark
+
+### Deployment Configuration
+
+- Deployment: Option B (local cloud-size simulation)
+- Local model: qwen3:4b-instruct
+- Local hardware: NVIDIA RTX 4050, 6 GB VRAM
+- Model placement: 23% CPU / 77% GPU
+- Cloud-size model: qwen2.5:3b
+- Cloud-size resources: 2 vCPU, 4 GiB RAM
+- Endpoint: http://localhost:8003/v1
+- Reference cloud price: $0.216/hour
+- GHCR image: ghcr.io/mayar-2/my-mlops-lab2-llm:644dff4
+- GitHub Actions run: 51852556825
+
+### Benchmark Results
+
+| Environment | Concurrency | Median TTFT (s) | Worst TTFT (s) | Tokens/s | USD per 1M tokens |
+|---|---:|---:|---:|---:|---:|
+| Laptop CPU/GPU | 1 | 0.05 | 0.11 | 22.7 | N/A |
+| Laptop CPU/GPU | 4 | 0.16 | 0.33 | 42.3 | N/A |
+| Cloud-size CPU | 1 | 0.13 | 0.27 | 9.2 | 6.52 |
+| Cloud-size CPU | 4 | 16.41 | 17.06 | 12.3 | 4.89 |
+
+### Cold Start
+
+The cloud-size container reached API readiness in
+5.670 seconds, excluding model loading during warm-up.
+A scale-to-zero cloud deployment avoids idle compute
+charges but introduces cold-start latency.
+
+### Cost Formula
+
+Cost per million tokens =
+(hourly price / (tokens per second * 3600)) * 1000000
+
+### Reflection
+
+Increasing concurrency from 1 to 4 improved aggregate
+CPU throughput from 9.2 to 12.3 tokens/s and reduced
+the estimated cost per million tokens from $6.52 to $4.89.
+
+However, median TTFT increased from 0.13 to 16.41
+seconds because requests competed for limited CPU
+resources and waited in the queue.
+
+The laptop achieved higher throughput and lower
+latency using GPU acceleration, although the models
+also differed between the two environments.
+
+A hosted API may be cheaper for low or intermittent
+traffic because it avoids paying for idle infrastructure.
+
+The cloud costs are estimates based on the lab's
+reference hourly price, not actual incurred charges.
