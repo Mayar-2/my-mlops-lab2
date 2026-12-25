@@ -87,3 +87,25 @@ and reducing replicas when demand decreases.
 
 Cost optimization must balance resource usage,
 service reliability, and prediction latency.
+
+## Lab 6 - LLM Benchmark
+
+### Part 1 - Local Laptop
+
+- Model: qwen3:4b-instruct
+- Hardware: NVIDIA GeForce RTX 4050 Laptop GPU (6 GB)
+- Processor allocation: 23% CPU / 77% GPU
+- Context length: 4096
+- Server: Ollama
+- Gateway: http://localhost:8001
+
+| Concurrency | TTFT median (s) | TTFT worst (s) | Tokens/s | Cost per 1M tokens |
+|---|---|---|---|---|
+| 1 | 0.05 | 0.11 | 22.7 | N/A |
+| 4 | 0.16 | 0.33 | 42.3 | N/A |
+
+Increasing concurrency from 1 to 4 improved aggregate
+throughput by 86.3%, but increased median TTFT from
+0.05 to 0.16 seconds. This demonstrates the trade-off
+between throughput and latency.
+
