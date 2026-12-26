@@ -56,7 +56,7 @@ jobs:
         run: |
           docker build --build-arg GIT_SHA="$GITHUB_SHA" -t churn-eval .
           docker run -d --name churn-eval -p 8000:8000 churn-eval
-         curl --retry 30 --retry-all-errors --retry-delay 2 --max-time 10 -fsS http://localhost:8000/health 
+          curl --retry 30 --retry-all-errors --retry-delay 2 --max-time 10 -fsS http://localhost:8000/health 
 
       - name: LLM Evaluation Quality Gate
         timeout-minutes: 30
