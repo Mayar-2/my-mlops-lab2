@@ -15,6 +15,7 @@ on:
       - "requirements*.txt"
       - "Dockerfile"
       - ".github/workflows/ci.yml"
+      - "llm/**"
   workflow_dispatch:
 
 permissions:
@@ -43,6 +44,29 @@ jobs:
 
       - name: Test LLM Agent
         run: python -m pytest -q llm/tests
+      - name: Start LLM for evaluation
+        env:
+          LLM_MODEL: qwen2.5:3b
+        run: |
+          docker compose -f llm/docker-compose.yml up -d
+          docker compose -f llm/docker-compose.yml wait model-pull
+          curl --retry 30 --retry-connrefused --retry-delay 2 -fsS http://localhost:8001/v1/models
+
+      - name: Start Churn API for evaluation
+        run: |
+          docker build --build-arg GIT_SHA="$GITHUB_SHA" -t churn-eval .
+          docker run -d --name churn-eval -p 8000:8000 churn-eval
+          curl --retry 30 --retry-all-errors --retry-delay 2 --max-time 10 -fsS http://localhost:8000/health 
+
+      - name: LLM Evaluation Quality Gate
+        timeout-minutes: 30
+        env:
+          LLM_BASE_URL: http://localhost:8001/v1
+          LLM_MODEL: qwen2.5:3b
+          CHURN_API_URL: http://localhost:8000
+          MLFLOW_ENABLE_TRACING: "false"
+        run: |
+          python -m llm.eval.run_eval --threshold 1.0 --no-judge
   build:
     name: build, scan and publish
     needs: test
