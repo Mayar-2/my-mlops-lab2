@@ -38,7 +38,11 @@ jobs:
         run: python -m src.train.train
       - name: Test
         run: pytest -q tests
+      - name: Install LLM dependencies
+        run: pip install -r requirements-llm.txt
 
+      - name: Test LLM Agent
+        run: python -m pytest -q llm/tests
   build:
     name: build, scan and publish
     needs: test
