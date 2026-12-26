@@ -105,13 +105,36 @@ def answer(question: str, client=None, model: str | None = None) -> dict:
         {"role": "user", "content": f"Context:\n{context}\n\nQuestion: {question}"},
     ]
     tool_calls = []
+        # Enable churn prediction only for relevant questions.
+    churn_intent = bool(re.search(
+        r"\b(churn|churning|likelihood of leaving|likely to leave|"
+        r"probability of leaving|likely to cancel)\b"
+        r"|\bwill\b.*\b(customer|subscriber)\b.*\b(leave|cancel)\b"
+        r"|احتمال.*(?:المغادرة|الإلغاء|ترك الخدمة)",
+        question,
+        re.IGNORECASE
+    ))
 
+    tool_options = {"tools": TOOLS} if churn_intent else {}
     for _ in range(3):  # at most three rounds: the model may call the tool once, then answers
         reply = client.chat.completions.create(
-            model=model, messages=messages, tools=TOOLS, temperature=0, max_tokens=300,
-            extra_body=settings.NO_THINKING,
-        )
+           model=model,
+           messages=messages,
+           temperature=0,
+           max_tokens=300,
+           extra_body=settings.NO_THINKING,
+           **tool_options,
+    )
+
         msg = reply.choices[0].message
+        if msg.tool_calls and not churn_intent:
+             return {
+        "answer": "I could not complete the request safely.",
+        "sources": [h.source for h in hits],
+        "tool_calls": []
+    }
+
+
         if not msg.tool_calls:
             sources = [h.source for h in hits]
             return {"answer": strip_thinking(msg.content), "sources": sources, "tool_calls": tool_calls}
